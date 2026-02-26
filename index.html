@@ -1,0 +1,342 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Conference Idea Vault</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:linear-gradient(135deg,#667eea 0%,#f093fb 50%,#4facfe 100%);font-family:'Segoe UI',sans-serif;padding:20px}
+  h1{font-size:28px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.2);margin-bottom:4px}
+  .subtitle{color:rgba(255,255,255,.85);font-size:14px;margin-bottom:14px}
+  .header{text-align:center;margin-bottom:22px}
+  .btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+  .btn{padding:10px 20px;border-radius:12px;border:none;cursor:pointer;font-weight:800;font-size:14px;transition:transform .1s,box-shadow .1s;color:#fff}
+  .btn:active{transform:scale(.96)}
+  .btn-green{background:linear-gradient(135deg,#00B894,#55efc4);box-shadow:0 4px 16px rgba(0,184,148,.4)}
+  .btn-blue{background:linear-gradient(135deg,#0984E3,#74b9ff);box-shadow:0 4px 16px rgba(9,132,227,.4)}
+  .btn-purple{background:linear-gradient(135deg,#6C5CE7,#a29bfe);box-shadow:0 4px 16px rgba(108,92,231,.4)}
+  .btn-red{background:linear-gradient(135deg,#FF6B6B,#fab1a0);box-shadow:0 0 0 4px rgba(255,107,107,.3)}
+  .btn-teal{background:linear-gradient(135deg,#00cec9,#81ecec);box-shadow:0 4px 16px rgba(0,206,201,.4)}
+  .input-card{background:#fff;border-radius:20px;padding:20px;margin-bottom:20px;box-shadow:0 8px 32px rgba(0,0,0,.15);border:2px solid transparent;transition:border .3s}
+  .input-card.flash{border-color:#00B894}
+  textarea{width:100%;border:2px solid #e0e0e0;border-radius:12px;padding:12px 14px;font-size:15px;resize:vertical;outline:none;font-family:inherit;transition:border .2s;min-height:80px}
+  textarea:focus{border-color:#a29bfe}
+  .controls{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center}
+  select{flex:1;min-width:160px;border:2px solid #e0e0e0;border-radius:10px;padding:10px 12px;font-size:14px;outline:none;cursor:pointer;font-weight:600;transition:border .2s}
+  .listening-msg{color:#FF6B6B;margin-top:8px;font-size:13px;font-weight:600}
+  .filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+  #searchInput{flex:1;min-width:180px;border:none;border-radius:12px;padding:10px 16px;font-size:14px;outline:none;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+  .filter-tags{display:flex;gap:6px;flex-wrap:wrap}
+  .filter-btn{padding:8px 14px;border-radius:20px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:#fff;color:#555;box-shadow:0 2px 8px rgba(0,0,0,.1);transition:all .2s}
+  .filter-btn.active{color:#fff}
+  .stats{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+  .stat-chip{border-radius:12px;padding:8px 16px;box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;gap:8px;background:#f8f8f8}
+  .stat-num{font-size:18px;font-weight:900}
+  .stat-lbl{font-size:12px;color:#666}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 6px 24px rgba(0,0,0,.12);border-top:5px solid #ccc;transition:transform .2s,box-shadow .2s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(0,0,0,.18)}
+  .cat-tag{display:inline-block;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;margin-bottom:10px}
+  .idea-text{font-size:15px;line-height:1.6;color:#2d3436;white-space:pre-wrap;margin-bottom:12px}
+  .card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .date-lbl{font-size:11px;color:#b2bec3}
+  .card-actions{display:flex;gap:6px}
+  .icon-btn{background:#f0f0f0;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
+  .icon-btn.del{background:#fff0f0}
+  .edit-area{width:100%;border-radius:8px;padding:8px;font-size:14px;resize:vertical;font-family:inherit;outline:none;border:2px solid #a29bfe}
+  .edit-row{display:flex;gap:8px;margin-top:8px}
+  .edit-btn{flex:1;border:none;border-radius:8px;padding:8px;font-weight:700;cursor:pointer}
+  .empty{text-align:center;color:rgba(255,255,255,.8);margin-top:60px}
+  .empty-icon{font-size:60px;margin-bottom:12px}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:#fff;border-radius:20px;padding:28px;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal h2{margin-bottom:12px;font-size:20px}
+  .modal p{color:#555;font-size:14px;line-height:1.6;margin-bottom:20px}
+  .modal-btns{display:flex;gap:10px;flex-wrap:wrap}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(255,107,107,.3)}50%{box-shadow:0 0 0 8px rgba(255,107,107,.1)}}
+  .pulsing{animation:pulse 1s infinite}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🚀 Conference Idea Vault</h1>
+  <p class="subtitle">Capture · Organize · Inspire</p>
+  <div class="btn-row">
+    <button class="btn btn-green" onclick="exportExcel()">📥 Export to Excel</button>
+    <button class="btn btn-blue" onclick="saveBackup()">💾 Save Backup</button>
+    <button class="btn btn-purple" onclick="document.getElementById('fileInput').click()">📂 Restore Backup</button>
+    <input id="fileInput" type="file" accept=".json" style="display:none" onchange="restoreBackup(event)"/>
+  </div>
+</div>
+
+<!-- Input Card -->
+<div class="input-card" id="inputCard">
+  <textarea id="ideaText" placeholder="✨ Drop your idea here… (Ctrl+Enter to save)" onkeydown="if(event.ctrlKey&&event.key==='Enter')addIdea()"></textarea>
+  <div class="controls">
+    <select id="catSelect"></select>
+    <button class="btn btn-purple" id="voiceBtn" onclick="toggleVoice()">🎙️ Voice</button>
+    <button class="btn btn-green" onclick="addIdea()">＋ Save Idea</button>
+  </div>
+  <p class="listening-msg" id="listeningMsg" style="display:none">🔴 Listening… speak now</p>
+</div>
+
+<!-- Filter Bar -->
+<div class="filter-bar">
+  <input id="searchInput" placeholder="🔍 Search ideas…" oninput="render()"/>
+  <div class="filter-tags" id="filterTags"></div>
+</div>
+
+<!-- Stats -->
+<div class="stats" id="stats"></div>
+
+<!-- Cards Grid -->
+<div class="grid" id="grid"></div>
+<div class="empty" id="emptyMsg" style="display:none">
+  <div class="empty-icon">💭</div>
+  <p style="font-size:18px;font-weight:600">No ideas yet — start capturing!</p>
+</div>
+
+<!-- Restore Modal -->
+<div class="modal-overlay" id="restoreModal">
+  <div class="modal">
+    <h2>📂 Restore Backup</h2>
+    <p id="modalMsg"></p>
+    <div class="modal-btns">
+      <button class="btn btn-green" onclick="doRestore('merge')">🔀 Merge with current</button>
+      <button class="btn btn-red" onclick="doRestore('replace')">♻️ Replace all ideas</button>
+      <button class="btn" style="background:#e0e0e0;color:#333" onclick="closeModal()">✕ Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATS = [
+  {label:"💡 Workshop Idea",   color:"#FF6B6B", bg:"#FFF0F0"},
+  {label:"📄 Abstract",        color:"#FF9F43", bg:"#FFF8F0"},
+  {label:"🎤 Conference Theme",color:"#A29BFE", bg:"#F5F3FF"},
+  {label:"🛠️ Activity",        color:"#00B894", bg:"#F0FDF8"},
+  {label:"💻 Tech Demo",       color:"#0984E3", bg:"#F0F7FF"},
+  {label:"📚 Research Point",  color:"#E17055", bg:"#FFF3F0"},
+  {label:"🌟 Inspiration",     color:"#FDCB6E", bg:"#FFFBF0"},
+  {label:"🗣️ Pedagogy",        color:"#6C5CE7", bg:"#F3F0FF"},
+  {label:"✏️ Other",           color:"#636E72", bg:"#F5F5F5"},
+];
+const KEY = "conference-idea-vault";
+let ideas = [], filter = "All", recognition = null, listening = false, pendingRestore = null;
+
+// ── Persistence ──────────────────────────────────────────────
+function load(){try{ideas=JSON.parse(localStorage.getItem(KEY)||"[]")}catch{ideas=[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ideas))}catch{}}
+
+// ── Init ─────────────────────────────────────────────────────
+function init(){
+  load();
+  // Populate select
+  const sel = document.getElementById("catSelect");
+  CATS.forEach(c=>{const o=document.createElement("option");o.value=c.label;o.textContent=c.label;sel.appendChild(o)});
+  updateSelectStyle();
+  sel.addEventListener("change", updateSelectStyle);
+  render();
+}
+
+function updateSelectStyle(){
+  const sel=document.getElementById("catSelect");
+  const cat=getCat(sel.value);
+  sel.style.background=cat.bg; sel.style.color=cat.color;
+}
+
+function getCat(label){return CATS.find(c=>c.label===label)||CATS[8]}
+
+// ── Add Idea ─────────────────────────────────────────────────
+function addIdea(){
+  const txt=document.getElementById("ideaText").value.trim();
+  if(!txt)return;
+  const cat=document.getElementById("catSelect").value;
+  ideas.unshift({id:Date.now(),text:txt,category:cat,date:new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})});
+  save(); document.getElementById("ideaText").value="";
+  const card=document.getElementById("inputCard");
+  card.style.borderColor="#00B894";
+  setTimeout(()=>card.style.borderColor="transparent",600);
+  render();
+}
+
+// ── Voice ─────────────────────────────────────────────────────
+function toggleVoice(){listening ? stopVoice() : startVoice()}
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert("Voice not supported in this browser.");return}
+  recognition=new SR(); recognition.lang="en-US"; recognition.continuous=false; recognition.interimResults=false;
+  recognition.onresult=e=>{const t=e.results[0][0].transcript; const ta=document.getElementById("ideaText"); ta.value=(ta.value?ta.value+" ":"")+t};
+  recognition.onend=()=>setListening(false);
+  recognition.onerror=()=>setListening(false);
+  recognition.start(); setListening(true);
+}
+function stopVoice(){recognition&&recognition.stop(); setListening(false)}
+function setListening(v){
+  listening=v;
+  const btn=document.getElementById("voiceBtn");
+  const msg=document.getElementById("listeningMsg");
+  btn.textContent=v?"⏹ Stop":"🎙️ Voice";
+  btn.className="btn "+(v?"btn-red pulsing":"btn-purple");
+  msg.style.display=v?"block":"none";
+}
+
+// ── Filter ────────────────────────────────────────────────────
+function setFilter(f){filter=f; render()}
+
+// ── Render ────────────────────────────────────────────────────
+function render(){
+  renderFilterTags();
+  renderStats();
+  renderGrid();
+}
+
+function renderFilterTags(){
+  const el=document.getElementById("filterTags");
+  const all=["All",...CATS.map(c=>c.label)];
+  el.innerHTML=all.map(f=>{
+    const cat=getCat(f); const active=f===filter;
+    const bg=active?(f==="All"?"#333":cat.color):"#fff";
+    const col=active?"#fff":"#555";
+    return `<button class="filter-btn${active?" active":""}" style="background:${bg};color:${col}" onclick="setFilter('${f.replace(/'/g,"\\'")}')">${f==="All"?"🌈 All":f}</button>`;
+  }).join("");
+}
+
+function renderStats(){
+  const el=document.getElementById("stats");
+  let html=`<div class="stat-chip"><span class="stat-num" style="color:#333">${ideas.length}</span><span class="stat-lbl">Total Ideas</span></div>`;
+  CATS.forEach(c=>{
+    const n=ideas.filter(i=>i.category===c.label).length;
+    if(n===0)return;
+    html+=`<div class="stat-chip" style="background:${c.bg}"><span class="stat-num" style="color:${c.color}">${n}</span><span class="stat-lbl">${c.label.split(" ").slice(1).join(" ")}</span></div>`;
+  });
+  el.innerHTML=html;
+}
+
+function renderGrid(){
+  const search=document.getElementById("searchInput").value.toLowerCase();
+  const filtered=ideas.filter(i=>{
+    const mc=filter==="All"||i.category===filter;
+    const ms=i.text.toLowerCase().includes(search);
+    return mc&&ms;
+  });
+  const grid=document.getElementById("grid");
+  const empty=document.getElementById("emptyMsg");
+  if(filtered.length===0){grid.innerHTML=""; empty.style.display="block"; return}
+  empty.style.display="none";
+  grid.innerHTML=filtered.map(idea=>{
+    const c=getCat(idea.category);
+    return `<div class="card" style="border-top-color:${c.color}" id="card-${idea.id}">
+      <span class="cat-tag" style="background:${c.bg};color:${c.color}">${idea.category}</span>
+      <div class="idea-text" id="text-${idea.id}">${escHtml(idea.text)}</div>
+      <div class="card-footer">
+        <span class="date-lbl">📅 ${idea.date}</span>
+        <div class="card-actions">
+          <button class="icon-btn" onclick="startEdit(${idea.id})">✏️</button>
+          <button class="icon-btn del" onclick="deleteIdea(${idea.id})">🗑️</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function escHtml(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+// ── Edit ──────────────────────────────────────────────────────
+function startEdit(id){
+  const idea=ideas.find(i=>i.id===id); if(!idea)return;
+  const c=getCat(idea.category);
+  document.getElementById(`text-${id}`).outerHTML=
+    `<textarea class="edit-area" id="edit-${id}" style="border-color:${c.color}">${idea.text}</textarea>
+     <div class="edit-row">
+       <button class="edit-btn" style="background:${c.color};color:#fff" onclick="saveEdit(${id})">✓ Save</button>
+       <button class="edit-btn" style="background:#f0f0f0;color:#555" onclick="render()">✕ Cancel</button>
+     </div>`;
+}
+function saveEdit(id){
+  const val=document.getElementById(`edit-${id}`).value.trim();
+  if(!val)return;
+  const idx=ideas.findIndex(i=>i.id===id);
+  if(idx>-1){ideas[idx].text=val; save(); render()}
+}
+
+// ── Delete ────────────────────────────────────────────────────
+function deleteIdea(id){ideas=ideas.filter(i=>i.id!==id); save(); render()}
+
+// ── Backup / Restore ──────────────────────────────────────────
+function saveBackup(){
+  if(!ideas.length){alert("No ideas to backup yet!"); return}
+  const blob=new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),ideas},null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`IdeaVault_Backup_${new Date().toLocaleDateString("en-GB").replace(/\//g,"-")}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+function restoreBackup(e){
+  const file=e.target.files[0]; if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const parsed=JSON.parse(ev.target.result);
+      if(!parsed.ideas||!Array.isArray(parsed.ideas))throw new Error();
+      pendingRestore=parsed.ideas;
+      document.getElementById("modalMsg").textContent=`Found ${parsed.ideas.length} idea(s) in backup (exported ${new Date(parsed.exported).toLocaleString()}). How would you like to restore?`;
+      document.getElementById("restoreModal").classList.add("open");
+    }catch{alert("❌ Invalid backup file.")}
+  };
+  reader.readAsText(file); e.target.value="";
+}
+
+function doRestore(mode){
+  if(!pendingRestore)return;
+  if(mode==="merge"){
+    const ids=new Set(ideas.map(i=>i.id));
+    const fresh=pendingRestore.filter(i=>!ids.has(i.id));
+    ideas=[...fresh,...ideas];
+  } else {
+    ideas=[...pendingRestore];
+  }
+  save(); pendingRestore=null; closeModal(); render();
+  alert("✅ Backup restored successfully!");
+}
+
+function closeModal(){document.getElementById("restoreModal").classList.remove("open"); pendingRestore=null}
+
+// ── Excel Export ──────────────────────────────────────────────
+function exportExcel(){
+  if(!ideas.length){alert("No ideas to export yet!"); return}
+  const wb=XLSX.utils.book_new();
+
+  // Summary
+  const sum=[["Category","Number of Ideas"]];
+  CATS.forEach(c=>{const n=ideas.filter(i=>i.category===c.label).length; if(n)sum.push([c.label,n])});
+  sum.push(["TOTAL",ideas.length]);
+  const ws0=XLSX.utils.aoa_to_sheet(sum); ws0["!cols"]=[{wch:30},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws0,"Summary");
+
+  // All Ideas
+  const all=[["#","Category","Idea","Date Added"]];
+  ideas.forEach((i,n)=>all.push([n+1,i.category,i.text,i.date]));
+  const ws1=XLSX.utils.aoa_to_sheet(all); ws1["!cols"]=[{wch:4},{wch:22},{wch:60},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws1,"All Ideas");
+
+  // Per category
+  CATS.forEach(c=>{
+    const ci=ideas.filter(i=>i.category===c.label); if(!ci.length)return;
+    const rows=[["#","Idea","Date Added"]];
+    ci.forEach((i,n)=>rows.push([n+1,i.text,i.date]));
+    const ws=XLSX.utils.aoa_to_sheet(rows); ws["!cols"]=[{wch:4},{wch:70},{wch:16}];
+    XLSX.utils.book_append_sheet(wb,ws,c.label.replace(/[:\\\/\?\*\[\]]/g,"").substring(0,31));
+  });
+
+  XLSX.writeFile(wb,`Conference_Idea_Vault_${new Date().toLocaleDateString("en-GB").replace(/\//g,"-")}.xlsx`);
+}
+
+init();
+</script>
+</body>
+</html>
